@@ -1,0 +1,11 @@
+@VehicleDocuments.Api_HostAddress = http://localhost:5135
+
+GET {{VehicleDocuments.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{VehicleDocuments.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
