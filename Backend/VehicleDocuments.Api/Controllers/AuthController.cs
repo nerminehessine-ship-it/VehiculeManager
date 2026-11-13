@@ -1,6 +1,10 @@
+﻿using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using VehicleDocuments.Api.Data;
 using VehicleDocuments.Api.Dtos;
 using VehicleDocuments.Api.Models;
@@ -12,9 +16,14 @@ namespace VehicleDocuments.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly IConfiguration _config;
     private readonly PasswordHasher<Utilisateur> _hasher = new();
 
-    public AuthController(AppDbContext db) => _db = db;
+    public AuthController(AppDbContext db, IConfiguration config)
+    {
+        _db = db;
+        _config = config;
+    }
 
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest request)
@@ -53,6 +62,36 @@ public class AuthController : ControllerBase
         if (result == PasswordVerificationResult.Failed)
             return Unauthorized("Email ou mot de passe incorrect.");
 
-        return Ok(new { user.Id, user.Nom, user.Email, message = "Connexion réussie" });
+        return Ok(new { user.Id, user.Nom, user.Email, token = CreerToken(user) });
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public IActionResult Me() => Ok(new
+    {
+        id = User.FindFirst("sub")?.Value,
+        email = User.FindFirst("email")?.Value,
+        nom = User.FindFirst("name")?.Value
+    });
+
+    private string CreerToken(Utilisateur user)
+    {
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
+
+        var descriptor = new SecurityTokenDescriptor
+        {
+            Claims = new Dictionary<string, object>
+            {
+                ["sub"] = user.Id.ToString(),
+                ["email"] = user.Email,
+                ["name"] = user.Nom
+            },
+            Issuer = _config["Jwt:Issuer"],
+            Audience = _config["Jwt:Audience"],
+            Expires = DateTime.UtcNow.AddHours(2),
+            SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
+        };
+
+        return new JsonWebTokenHandler().CreateToken(descriptor);
     }
 }
