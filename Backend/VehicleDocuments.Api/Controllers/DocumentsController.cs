@@ -94,8 +94,7 @@ public class DocumentsController : ControllerBase
 
         d.Type = request.Type;
         d.DateExpiration = request.DateExpiration;
-        d.RappelEnvoye = false; // nouvelle date : les rappels pourront être renvoyés
-        await _db.SaveChangesAsync();
+    d.DernierRappel = null;        await _db.SaveChangesAsync();
 
         return Ok(ToResponse(d));
     }

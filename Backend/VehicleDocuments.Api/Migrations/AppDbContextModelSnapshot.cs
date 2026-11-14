@@ -26,7 +26,7 @@ namespace VehicleDocuments.Api.Migrations
                     b.Property<DateOnly>("DateExpiration")
                         .HasColumnType("TEXT");
 
-                    b.Property<bool>("RappelEnvoye")
+                    b.Property<int?>("DernierRappel")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Type")
