@@ -1,0 +1,155 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscription - RappelAuto</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <section class="left-section">
+            <img src="Log.jpg" alt="Logo RappelAuto" class="logo">
+
+            
+        </section>
+
+        <section class="right-section">
+
+            <div class="login-box">
+
+                <h2>Créer un compte</h2>
+
+                <form id="formInscription">
+
+                    <div class="input-group">
+                        <label for="nom">Nom complet</label><br><br>
+                        <input
+                            type="text"
+                            id="nom"
+                            placeholder="Votre nom complet"
+                            required
+                        >
+                    </div>
+
+                    <div class="input-group">
+                        <label for="email">Adresse e-mail</label><br><br>
+                        <input
+                            type="email"
+                            id="email"
+                            placeholder="exemple@gmail.com"
+                            required
+                        >
+                    </div>
+
+                    <div class="input-group">
+                        <label for="motDePasse">Mot de passe</label><br><br>
+                        <input
+                            type="password"
+                            id="motDePasse"
+                            placeholder="Minimum 8 caractères"
+                            minlength="8"
+                            required
+                        >
+                    </div>
+
+                    <div class="input-group">
+                        <label for="confirmation">Confirmer le mot de passe</label><br><br>
+                        <input
+                            type="password"
+                            id="confirmation"
+                            placeholder="Confirmez votre mot de passe"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" class="login-button">
+                        Créer mon compte
+                    </button>
+
+                    <p id="message"></p>
+
+                </form>
+
+                    <p>
+                        <button type="button" class="login-button"
+                                onclick="window.location.href='index.html'">
+                                j'ai déjà un compte
+                            </button>
+                    </p>
+                      <div class="footer">
+                     RappelAuto © 2026 - Tous droits réservés
+            </div>
+
+            </div>
+
+        </section>
+
+    </div>
+
+    <script>
+        const API = "http://localhost:5135/api";
+
+        document.getElementById("formInscription")
+            .addEventListener("submit", async function(event) {
+
+                event.preventDefault();
+
+                const nom = document.getElementById("nom").value.trim();
+                const email = document.getElementById("email").value.trim();
+                const motDePasse = document.getElementById("motDePasse").value;
+                const confirmation = document.getElementById("confirmation").value;
+                const message = document.getElementById("message");
+
+                message.textContent = "";
+                message.style.color = "red";
+
+                if (motDePasse !== confirmation) {
+                    message.textContent = "Les mots de passe ne correspondent pas.";
+                    return;
+                }
+
+                if (motDePasse.length < 8) {
+                    message.textContent = "Le mot de passe doit contenir au moins 8 caractères.";
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API}/auth/register`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            nom: nom,
+                            email: email,
+                            motDePasse: motDePasse
+                        })
+                    });
+
+                    const data = await response.json().catch(() => ({}));
+
+                    if (!response.ok) {
+                        throw new Error(data.message || data.title || "Erreur lors de l'inscription.");
+                    }
+
+                    message.style.color = "green";
+                    message.textContent = "Compte créé avec succès ! Redirection...";
+
+                    setTimeout(() => {
+                        window.location.href = "index.html";
+                    }, 2000);
+
+                } catch (error) {
+                    message.style.color = "red";
+                    message.textContent = error.message;
+                }
+            });
+    </script>
+
+</body>
+</html>

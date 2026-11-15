@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RappelAuto - Mes véhicules</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="page-vehicules">
+
+    <header>
+        <div class="brand">
+            <img src="Log.jpg" alt="Logo RappelAuto" class="logo-petit">
+            <h1>RappelAuto</h1>
+        </div>
+
+        <button class="logout" onclick="deconnexion()">
+            Se déconnecter
+        </button>
+    </header>
+
+    <main class="contenu">
+
+        <section class="welcome">
+            <h2 id="bonjour">Bonjour</h2>
+            <p>
+                Gérez vos véhicules et surveillez vos documents automobiles.
+            </p>
+        </section>
+
+        <section class="card">
+
+            <h3>Ajouter un véhicule</h3>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="marque">Marque</label>
+                    <input type="text" id="marque" placeholder="Ex : Mercedes">
+                </div>
+
+                <div class="form-group">
+                    <label for="modele">Modèle</label>
+                    <input type="text" id="modele" placeholder="Ex : GLA 250">
+                </div>
+
+                <div class="form-group">
+                    <label for="matricule">Matricule</label>
+                    <input type="text" id="matricule" placeholder="Ex : 123 TUN 4567">
+                </div>
+
+            </div>
+
+            <button class="add-button" onclick="ajouterVehicule()">
+                + Ajouter un véhicule
+            </button>
+
+            <p id="message"></p>
+
+        </section>
+
+        <section>
+
+            <h3 class="vehicles-title">
+                Mes véhicules enregistrés
+            </h3>
+
+            <div id="listeVehicules"></div>
+
+        </section>
+
+    </main>
+
+
+    <!-- FENÊTRE : AJOUTER UN DOCUMENT -->
+    <div id="modalDocument"
+         style="display:none; position:fixed; inset:0;
+                background:rgba(0,0,0,0.55); z-index:1000;
+                justify-content:center; align-items:center;
+                padding:20px;">
+
+        <div style="background:white; width:100%; max-width:550px;
+                    padding:30px; border-radius:18px;
+                    max-height:90vh; overflow-y:auto;">
+
+            <h3 style="color:#102B50; margin-bottom:22px;">
+                Ajouter un document
+            </h3>
+
+            <form id="formDocument">
+
+                <input type="hidden" id="documentVehiculeId">
+
+                <div class="form-group" style="margin-bottom:18px;">
+                    <label for="typeDocument">Type de document</label>
+
+                    <select id="typeDocument" required
+                            style="width:100%; height:52px;
+                                   padding:0 15px; border:1px solid #D1D5DB;
+                                   border-radius:12px; font-size:15px;">
+
+                        <option value="">Choisir un document</option>
+                        <option value="Assurance">Assurance</option>
+                        <option value="VisiteTechnique">Visite technique</option>
+                        <option value="Vignette">Vignette</option>
+                        <option value="CarteGrise">Carte grise</option>
+                        <option value="Permis">Permis de conduire</option>
+
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom:18px;">
+                    <label for="dateExpiration">Date d'expiration</label>
+                    <input type="date" id="dateExpiration" required
+                           style="width:100%; height:52px;
+                                  padding:0 15px; border:1px solid #D1D5DB;
+                                  border-radius:12px;">
+                </div>
+
+                <p id="messageDocument"
+                   style="margin-bottom:15px; font-size:14px;">
+                </p>
+
+                <div style="display:flex; gap:12px; flex-wrap:wrap;">
+
+                    <button type="submit" class="add-button">
+                        Enregistrer
+                    </button>
+
+                    <button type="button"
+                            onclick="fermerModal()"
+                            style="margin-top:25px; background:#E5E7EB;
+                                   color:#334155; border:none;
+                                   padding:14px 25px; border-radius:25px;
+                                   cursor:pointer;">
+                        Annuler
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+
+    <script>
+
+        const API = "http://localhost:5135/api";
+
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            window.location.href = "index.html";
+        }
+
+        document.getElementById("bonjour").textContent =
+            "Bonjour " + (localStorage.getItem("nom") || "");
+
+
+
+        let vehicules = [];
+
+        const LIBELLES = {
+            Assurance: "Assurance",
+            VisiteTechnique: "Visite technique",
+            Vignette: "Vignette",
+            CarteGrise: "Carte grise",
+            Permis: "Permis de conduire"
+        };
+
+
+        async function appel(methode, chemin, corps) {
+
+            const reponse = await fetch(API + chemin, {
+                method: methode,
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
+                body: corps ? JSON.stringify(corps) : undefined
+            });
+
+            // Token expiré ou invalide
+            if (reponse.status === 401) {
+                deconnexion();
+            }
+
+            return reponse;
+        }
+
+
+        function deconnexion() {
+
+            localStorage.removeItem("token");
+            localStorage.removeItem("nom");
+
+            window.location.href = "index.html";
+        }
+
+
+        function echapperHTML(texte) {
+
+            return String(texte ?? "").replace(/[&<>"']/g, caractere => {
+
+                const caracteres = {
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#039;"
+                };
+
+                return caracteres[caractere];
+
+            });
+        }
+
+
+        function classeStatut(statut) {
+
+            if (statut === "Valide") return "valide";
+            if (statut === "Bientôt expiré") return "bientot";
+
+            return "expire";
+        }
+
+
+
+        async function chargerVehicules() {
+
+            try {
+
+                const repV = await appel("GET", "/vehicules");
+                const repD = await appel("GET", "/documents");
+
+                if (!repV.ok || !repD.ok) {
+                    throw new Error("Erreur de chargement");
+                }
+
+                const listeV = await repV.json();
+                const listeD = await repD.json();
+
+                vehicules = listeV.map(v => ({
+                    ...v,
+                    documents: listeD.filter(d => d.vehiculeId === v.id)
+                }));
+
+                afficherVehicules();
+
+            } catch (erreur) {
+
+                document.getElementById("listeVehicules").innerHTML = `
+                    <div class="card">
+                        <p style="color:#DC2626;">
+                            Impossible de charger les données.
+                            Vérifiez que le serveur est lancé.
+                        </p>
+                    </div>
+                `;
+            }
+        }
+
+
+        async function ajouterVehicule() {
+
+            const marque = document.getElementById("marque").value.trim();
+            const modele = document.getElementById("modele").value.trim();
+            const matricule = document.getElementById("matricule").value.trim();
+
+            const message = document.getElementById("message");
+
+            message.style.color = "#DC2626";
+
+            if (!marque || !modele || !matricule) {
+
+                message.textContent = "Veuillez remplir tous les champs.";
+                return;
+            }
+
+            const reponse = await appel("POST", "/vehicules", {
+                marque: marque,
+                modele: modele,
+                matricule: matricule
+            });
+
+            if (!reponse.ok) {
+
+                message.textContent = reponse.status === 409
+                    ? "Ce matricule existe déjà."
+                    : "Impossible d'ajouter le véhicule.";
+                return;
+            }
+
+            document.getElementById("marque").value = "";
+            document.getElementById("modele").value = "";
+            document.getElementById("matricule").value = "";
+
+            message.style.color = "#16A34A";
+            message.textContent = "Véhicule ajouté avec succès !";
+
+            chargerVehicules();
+        }
+
+
+        // =====================================
+        // AFFICHER LES VÉHICULES
+        // =====================================
+
+        function afficherVehicules() {
+
+            const liste = document.getElementById("listeVehicules");
+
+            liste.innerHTML = "";
+
+            if (vehicules.length === 0) {
+
+                liste.innerHTML = `
+                    <div class="card">
+                        <p style="color:#64748B;">
+                            Aucun véhicule enregistré pour le moment.
+                        </p>
+                    </div>
+                `;
+
+                return;
+            }
+
+            vehicules.forEach(vehicule => {
+
+                const carte = document.createElement("div");
+
+                carte.className = "card";
+
+                let contenu = `
+
+                    <div style="display:flex; justify-content:space-between;
+                                align-items:center;">
+                        <h3 style="margin-bottom:0;">
+                            ${echapperHTML(vehicule.marque)}
+                            ${echapperHTML(vehicule.modele)}
+                        </h3>
+
+                        <button
+                            onclick="supprimerVehicule(${vehicule.id})"
+                            style="border:none; background:none; color:#DC2626;
+                                   cursor:pointer; font-size:14px;">
+                            Supprimer le véhicule
+                        </button>
+                    </div>
+
+                    <p style="margin-top:12px;">
+                        <strong>Matricule :</strong>
+                        ${echapperHTML(vehicule.matricule)}
+                    </p>
+
+                    <h4 style="margin-top:22px; margin-bottom:12px;
+                               color:#102B50;">
+                        Mes documents
+                    </h4>
+
+                `;
+
+                if (vehicule.documents.length === 0) {
+
+                    contenu += `
+                        <p style="color:#64748B; margin-bottom:15px;">
+                            Aucun document ajouté.
+                        </p>
+                    `;
+
+                } else {
+
+                    contenu += `<ul style="list-style:none;">`;
+
+                    vehicule.documents.forEach(doc => {
+
+                        contenu += `
+
+                            <li style="padding:14px 0;
+                                       border-top:1px solid #E5E7EB;">
+
+                                <strong>
+                                    ${echapperHTML(LIBELLES[doc.type] || doc.type)}
+                                </strong>
+
+                                <p style="margin-top:6px; font-size:14px;">
+                                    Expiration :
+                                    ${echapperHTML(doc.dateExpiration)}
+                                    (${doc.joursRestants} jours)
+                                </p>
+
+                                <p style="margin-top:6px;">
+                                    Statut :
+                                    <span class="${classeStatut(doc.statut)}">
+                                        ${echapperHTML(doc.statut)}
+                                    </span>
+                                </p>
+
+                                <button
+                                    onclick="supprimerDocument(${doc.id})"
+                                    style="margin-top:10px; border:none;
+                                           background:none; color:#DC2626;
+                                           cursor:pointer;">
+                                    Supprimer
+                                </button>
+
+                            </li>
+
+                        `;
+
+                    });
+
+                    contenu += `</ul>`;
+                }
+
+                contenu += `
+
+                    <button
+                        class="add-button"
+                        onclick="ouvrirModal(${vehicule.id})">
+
+                        + Ajouter un document
+
+                    </button>
+
+                `;
+
+                carte.innerHTML = contenu;
+
+                liste.appendChild(carte);
+
+            });
+
+        }
+
+
+        function ouvrirModal(id) {
+
+            document.getElementById("documentVehiculeId").value = id;
+
+            document.getElementById("formDocument").reset();
+
+            document.getElementById("messageDocument").textContent = "";
+
+            document.getElementById("modalDocument").style.display = "flex";
+        }
+
+
+        function fermerModal() {
+
+            document.getElementById("modalDocument").style.display = "none";
+        }
+
+
+    
+        document.getElementById("formDocument").addEventListener(
+            "submit",
+            async function(event) {
+
+                event.preventDefault();
+
+                const id = Number(
+                    document.getElementById("documentVehiculeId").value
+                );
+
+                const type = document.getElementById("typeDocument").value;
+
+                const dateExpiration =
+                    document.getElementById("dateExpiration").value;
+
+                const message =
+                    document.getElementById("messageDocument");
+
+                message.style.color = "#DC2626";
+
+                if (!type || !dateExpiration) {
+
+                    message.textContent =
+                        "Veuillez choisir un type et une date d'expiration.";
+
+                    return;
+                }
+
+                const reponse = await appel(
+                    "POST",
+                    "/vehicules/" + id + "/documents",
+                    { type: type, dateExpiration: dateExpiration }
+                );
+
+                if (!reponse.ok) {
+
+                    message.textContent = reponse.status === 409
+                        ? "Ce type de document existe déjà pour ce véhicule."
+                        : "Impossible d'ajouter le document.";
+
+                    return;
+                }
+
+                fermerModal();
+
+                chargerVehicules();
+            }
+        );
+
+
+        async function supprimerDocument(id) {
+
+            if (!confirm("Voulez-vous vraiment supprimer ce document ?")) return;
+
+            await appel("DELETE", "/documents/" + id);
+
+            chargerVehicules();
+        }
+
+
+        async function supprimerVehicule(id) {
+
+            if (!confirm("Supprimer ce véhicule et tous ses documents ?")) return;
+
+            await appel("DELETE", "/vehicules/" + id);
+
+            chargerVehicules();
+        }
+
+
+        chargerVehicules();
+
+    </script>
+
+</body>
+</html>
