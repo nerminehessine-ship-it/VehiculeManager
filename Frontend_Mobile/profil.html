@@ -1,0 +1,299 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon profil - RappelAuto</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        body {
+            background: #f4f6fa;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+        }
+
+        .navbar {
+            background: #142d4e;
+            color: white;
+            padding: 18px 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .navbar h2 {
+            margin: 0;
+        }
+
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: 45px auto;
+            padding: 20px;
+        }
+
+        .profile-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.07);
+        }
+
+        .profile-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .avatar {
+            width: 85px;
+            height: 85px;
+            border-radius: 50%;
+            background: #142d4e;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 32px;
+            margin: 0 auto 15px;
+        }
+
+        h1 {
+            color: #142d4e;
+            font-size: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d5dce5;
+            border-radius: 7px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #142d4e;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #142d4e;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #203f68;
+        }
+
+        .btn-danger {
+            background: #c0392b;
+            color: white;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 25px;
+        }
+
+        .message {
+            margin-top: 15px;
+            font-weight: 600;
+        }
+
+        .section-title {
+            color: #142d4e;
+            border-bottom: 1px solid #e5e9ef;
+            padding-bottom: 10px;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 600px) {
+            .navbar {
+                padding: 15px;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .container {
+                margin: 20px auto;
+            }
+
+            .profile-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <h2>RappelAuto</h2>
+
+        <div>
+            <a href="vehicules.html">Mes véhicules</a>
+            <a href="profil.html">Mon profil</a>
+        </div>
+    </nav>
+
+    <main class="container">
+
+        <div class="profile-card">
+
+            <div class="profile-header">
+                <div class="avatar" id="avatar">U</div>
+                <h1>Mon profil</h1>
+                <p>Gérez les informations de votre compte</p>
+            </div>
+
+            <form id="profileForm">
+
+                <h3 class="section-title">Informations personnelles</h3>
+
+                <div class="form-group">
+                    <label for="nom">Nom complet</label>
+                    <input type="text" id="nom"
+                           placeholder="Votre nom" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Adresse e-mail</label>
+                    <input type="email" id="email"
+                           placeholder="Votre adresse e-mail" required>
+                </div>
+
+                <h3 class="section-title">Changer le mot de passe</h3>
+
+                <div class="form-group">
+                    <label for="ancienMotDePasse">Ancien mot de passe</label>
+                    <input type="password" id="ancienMotDePasse"
+                           placeholder="Ancien mot de passe">
+                </div>
+
+                <div class="form-group">
+                    <label for="nouveauMotDePasse">Nouveau mot de passe</label>
+                    <input type="password" id="nouveauMotDePasse"
+                           placeholder="Nouveau mot de passe">
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmationMotDePasse">
+                        Confirmer le nouveau mot de passe
+                    </label>
+                    <input type="password" id="confirmationMotDePasse"
+                           placeholder="Confirmer le mot de passe">
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary">
+                        Enregistrer les modifications
+                    </button>
+
+                    <button type="button" class="btn btn-danger"
+                            id="btnDeconnexion">
+                        Se déconnecter
+                    </button>
+                </div>
+
+                <p class="message" id="message"></p>
+
+            </form>
+
+        </div>
+
+    </main>
+
+    <script>
+        // Affichage des informations enregistrées localement.
+        // Les clés doivent correspondre à celles utilisées
+        // dans ton code de connexion.
+
+        const nom = localStorage.getItem("nom") || "";
+        const email = localStorage.getItem("email") || "";
+
+        document.getElementById("nom").value = nom;
+        document.getElementById("email").value = email;
+
+        document.getElementById("avatar").textContent =
+            nom.trim() ? nom.trim().charAt(0).toUpperCase() : "U";
+
+        // Formulaire de modification
+        document.getElementById("profileForm")
+            .addEventListener("submit", function(e) {
+                e.preventDefault();
+
+                const nouveauNom =
+                    document.getElementById("nom").value.trim();
+
+                const nouvelEmail =
+                    document.getElementById("email").value.trim();
+
+                const ancienMotDePasse =
+                    document.getElementById("ancienMotDePasse").value;
+
+                const nouveauMotDePasse =
+                    document.getElementById("nouveauMotDePasse").value;
+
+                const confirmation =
+                    document.getElementById("confirmationMotDePasse").value;
+
+                const message = document.getElementById("message");
+
+                if (nouveauMotDePasse &&
+                    nouveauMotDePasse !== confirmation) {
+                    message.style.color = "red";
+                    message.textContent =
+                        "Les deux nouveaux mots de passe ne correspondent pas.";
+                    return;
+                }
+
+                message.style.color = "#c07815";
+                message.textContent =
+                    "Interface prête. La modification doit encore être reliée à l'API du backend.";
+
+            });
+
+        // Déconnexion
+        document.getElementById("btnDeconnexion")
+            .addEventListener("click", function() {
+
+                localStorage.removeItem("token");
+                localStorage.removeItem("nom");
+                localStorage.removeItem("email");
+
+                window.location.href = "index.html";
+            });
+    </script>
+
+</body>
+</html>

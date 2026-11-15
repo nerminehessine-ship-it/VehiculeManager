@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RappelAuto - Mes véhicules</title>
     <link rel="stylesheet" href="style.css">
+    <a href="dashboard.html" style="color:#2455A4; font-weight:600; text-decoration:none;">
+        ← Tableau de bord
+    </a>
 </head>
 
 <body class="page-vehicules">
@@ -182,7 +185,6 @@
                 body: corps ? JSON.stringify(corps) : undefined
             });
 
-            // Token expiré ou invalide
             if (reponse.status === 401) {
                 deconnexion();
             }
@@ -302,12 +304,6 @@
 
             chargerVehicules();
         }
-
-
-        // =====================================
-        // AFFICHER LES VÉHICULES
-        // =====================================
-
         function afficherVehicules() {
 
             const liste = document.getElementById("listeVehicules");
