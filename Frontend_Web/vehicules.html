@@ -5,9 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RappelAuto - Mes véhicules</title>
     <link rel="stylesheet" href="style.css">
-    <a href="dashboard.html" style="color:#2455A4; font-weight:600; text-decoration:none;">
-        ← Tableau de bord
-    </a>
 </head>
 
 <body class="page-vehicules">
@@ -18,12 +15,17 @@
             <h1>RappelAuto</h1>
         </div>
 
-        <button class="logout" onclick="deconnexion()">
+        <button class="logout" id="btnDeconnexion">
             Se déconnecter
         </button>
     </header>
 
     <main class="contenu">
+
+        <a href="dashboard.html"
+           style="color:#2455A4; font-weight:600; text-decoration:none;">
+            ← Tableau de bord
+        </a>
 
         <section class="welcome">
             <h2 id="bonjour">Bonjour</h2>
@@ -55,7 +57,7 @@
 
             </div>
 
-            <button class="add-button" onclick="ajouterVehicule()">
+            <button class="add-button" id="btnAjouterVehicule">
                 + Ajouter un véhicule
             </button>
 
@@ -75,8 +77,8 @@
 
     </main>
 
-
     <!-- FENÊTRE : AJOUTER UN DOCUMENT -->
+
     <div id="modalDocument"
          style="display:none; position:fixed; inset:0;
                 background:rgba(0,0,0,0.55); z-index:1000;
@@ -115,6 +117,7 @@
 
                 <div class="form-group" style="margin-bottom:18px;">
                     <label for="dateExpiration">Date d'expiration</label>
+
                     <input type="date" id="dateExpiration" required
                            style="width:100%; height:52px;
                                   padding:0 15px; border:1px solid #D1D5DB;
@@ -132,11 +135,11 @@
                     </button>
 
                     <button type="button"
-                            onclick="fermerModal()"
+                            id="btnFermerModal"
                             style="margin-top:25px; background:#E5E7EB;
-                                   color:#334155; border:none;
-                                   padding:14px 25px; border-radius:25px;
-                                   cursor:pointer;">
+                            color:#334155; border:none;
+                            padding:14px 25px; border-radius:25px;
+                            cursor:pointer;">
                         Annuler
                     </button>
 
@@ -147,383 +150,589 @@
         </div>
     </div>
 
-
     <script>
 
-        const API = "http://localhost:5135/api";
+                    // @ts-nocheck
+                    (() => {
+                        "use strict";
+
+                    // =====================================
+                    // 1. VARIABLES
+                    // =====================================
+
+                    const API = "http://localhost:5135/api";
+                    const token = localStorage.getItem("token");
+
+                    // Liste des véhicules (chacun contient ses documents)
+                    /** @type {any[]} */
+                    let vehicules = [];
+
+                    const LIBELLES = new Map([
+                        ["Assurance", "Assurance"],
+                        ["VisiteTechnique", "Visite technique"],
+                        ["Vignette", "Vignette"],
+                        ["CarteGrise", "Carte grise"],
+                        ["Permis", "Permis de conduire"]
+                    ]);
+
+                    if (!token) {
+                        window.location.href = "index.html";
+                        return;
+                    }
 
-        const token = localStorage.getItem("token");
+                    // =====================================
+                    // 2. OUTILS DOM
+                    // =====================================
+
+                    function element(/** @type {string} */ id) {
+                        const el = document.getElementById(id);
+
+                        if (!el) {
+                            throw new Error("Élément introuvable : " + id);
+                        }
+
+                        return el;
+                    }
+
+                    function champ(/** @type {string} */ id) {
+                        const el = element(id);
+
+                        if (!(el instanceof HTMLInputElement)) {
+                            throw new Error("Champ invalide : " + id);
+                        }
+
+                        return el;
+                    }
+
+                    function selecteur(/** @type {string} */ id) {
+                        const el = element(id);
+
+                        if (!(el instanceof HTMLSelectElement)) {
+                            throw new Error("Select invalide : " + id);
+                        }
+
+                        return el;
+                    }
+
+                    function formulaire(/** @type {string} */ id) {
+                        const el = element(id);
+
+                        if (!(el instanceof HTMLFormElement)) {
+                            throw new Error("Formulaire invalide : " + id);
+                        }
 
-        if (!token) {
-            window.location.href = "index.html";
-        }
+                        return el;
+                    }
 
-        document.getElementById("bonjour").textContent =
-            "Bonjour " + (localStorage.getItem("nom") || "");
+                    // =====================================
+                    // 3. INITIALISATION
+                    // =====================================
 
+                    element("bonjour").textContent =
+                        "Bonjour " + (localStorage.getItem("nom") || "");
 
+                    // =====================================
+                    // 4. APPELS API
+                    // =====================================
 
-        let vehicules = [];
+                    async function appel(
+                        /** @type {string} */ methode,
+                        /** @type {string} */ chemin,
+                        /** @type {any} */ corps
+                    ) {
 
-        const LIBELLES = {
-            Assurance: "Assurance",
-            VisiteTechnique: "Visite technique",
-            Vignette: "Vignette",
-            CarteGrise: "Carte grise",
-            Permis: "Permis de conduire"
-        };
+                        /** @type {any} */
+                        const options = {
+                            method: methode,
+                            headers: {
+                                "Content-Type": "application/json",
+                                "Authorization": "Bearer " + token
+                            }
+                        };
 
+                        if (corps !== undefined) {
+                            options.body = JSON.stringify(corps);
+                        }
 
-        async function appel(methode, chemin, corps) {
+                        const reponse = await fetch(API + chemin, options);
 
-            const reponse = await fetch(API + chemin, {
-                method: methode,
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + token
-                },
-                body: corps ? JSON.stringify(corps) : undefined
-            });
+                        if (reponse.status === 401) {
+                            deconnexion();
+                        }
 
-            if (reponse.status === 401) {
-                deconnexion();
-            }
+                        return reponse;
+                    }
 
-            return reponse;
-        }
+                    // =====================================
+                    // 5. DÉCONNEXION
+                    // =====================================
 
+                    function deconnexion() {
+                        localStorage.removeItem("token");
+                        localStorage.removeItem("nom");
+                        window.location.href = "index.html";
+                    }
 
-        function deconnexion() {
+                    // =====================================
+                    // 6. ÉCHAPPER HTML
+                    // =====================================
 
-            localStorage.removeItem("token");
-            localStorage.removeItem("nom");
+                    function echapperHTML(/** @type {any} */ texte) {
 
-            window.location.href = "index.html";
-        }
+                        const caracteres = new Map([
+                            ["&", "&amp;"],
+                            ["<", "&lt;"],
+                            [">", "&gt;"],
+                            ['"', "&quot;"],
+                            ["'", "&#039;"]
+                        ]);
 
+                        return String(texte ?? "").replace(
+                            /[&<>"']/g,
+                            (/** @type {string} */ caractere) =>
+                                caracteres.get(caractere) || caractere
+                        );
+                    }
 
-        function echapperHTML(texte) {
+                    // =====================================
+                    // 7. STATUT DES DOCUMENTS
+                    // =====================================
 
-            return String(texte ?? "").replace(/[&<>"']/g, caractere => {
+                    function classeStatut(/** @type {string} */ statut) {
 
-                const caracteres = {
-                    "&": "&amp;",
-                    "<": "&lt;",
-                    ">": "&gt;",
-                    '"': "&quot;",
-                    "'": "&#039;"
-                };
+                        if (statut === "Valide") {
+                            return "valide";
+                        }
 
-                return caracteres[caractere];
+                        if (statut === "Bientôt expiré") {
+                            return "bientot";
+                        }
 
-            });
-        }
+                        return "expire";
+                    }
 
+                    // =====================================
+                    // 8. CHARGER LES VÉHICULES
+                    // =====================================
 
-        function classeStatut(statut) {
+                    async function chargerVehicules() {
 
-            if (statut === "Valide") return "valide";
-            if (statut === "Bientôt expiré") return "bientot";
+                        try {
 
-            return "expire";
-        }
+                            const repV = await appel("GET", "/vehicules");
+                            const repD = await appel("GET", "/documents");
 
+                            if (!repV.ok || !repD.ok) {
+                                throw new Error("Erreur de chargement");
+                            }
 
+                            /** @type {any[]} */
+                            const listeV = await repV.json();
 
-        async function chargerVehicules() {
+                            /** @type {any[]} */
+                            const listeD = await repD.json();
 
-            try {
+                            vehicules = listeV.map((/** @type {any} */ v) => ({
+                                ...v,
+                                documents: listeD.filter(
+                                    (/** @type {any} */ d) => d.vehiculeId === v.id
+                                )
+                            }));
 
-                const repV = await appel("GET", "/vehicules");
-                const repD = await appel("GET", "/documents");
+                            afficherVehicules();
 
-                if (!repV.ok || !repD.ok) {
-                    throw new Error("Erreur de chargement");
-                }
+                        } catch (erreur) {
 
-                const listeV = await repV.json();
-                const listeD = await repD.json();
+                            console.error(erreur);
 
-                vehicules = listeV.map(v => ({
-                    ...v,
-                    documents: listeD.filter(d => d.vehiculeId === v.id)
-                }));
+                            element("listeVehicules").innerHTML = `
+                                <div class="card">
+                                    <p style="color:#DC2626;">
+                                        Impossible de charger les données.
+                                        Vérifiez que le serveur est lancé.
+                                    </p>
+                                </div>
+                            `;
+                        }
+                    }
 
-                afficherVehicules();
+                    // =====================================
+                    // 9. AJOUTER UN VÉHICULE
+                    // =====================================
 
-            } catch (erreur) {
+                    async function ajouterVehicule() {
 
-                document.getElementById("listeVehicules").innerHTML = `
-                    <div class="card">
-                        <p style="color:#DC2626;">
-                            Impossible de charger les données.
-                            Vérifiez que le serveur est lancé.
-                        </p>
-                    </div>
-                `;
-            }
-        }
+                        const marque = champ("marque").value.trim();
+                        const modele = champ("modele").value.trim();
+                        const matricule = champ("matricule").value.trim();
 
+                        const message = element("message");
 
-        async function ajouterVehicule() {
+                        message.style.color = "#DC2626";
 
-            const marque = document.getElementById("marque").value.trim();
-            const modele = document.getElementById("modele").value.trim();
-            const matricule = document.getElementById("matricule").value.trim();
+                        if (!marque || !modele || !matricule) {
+                            message.textContent =
+                                "Veuillez remplir tous les champs.";
+                            return;
+                        }
 
-            const message = document.getElementById("message");
+                        try {
 
-            message.style.color = "#DC2626";
+                            const reponse = await appel("POST", "/vehicules", {
+                                marque: marque,
+                                modele: modele,
+                                matricule: matricule
+                            });
 
-            if (!marque || !modele || !matricule) {
+                            if (!reponse.ok) {
 
-                message.textContent = "Veuillez remplir tous les champs.";
-                return;
-            }
+                                message.textContent = reponse.status === 409
+                                    ? "Ce matricule existe déjà."
+                                    : "Impossible d'ajouter le véhicule.";
 
-            const reponse = await appel("POST", "/vehicules", {
-                marque: marque,
-                modele: modele,
-                matricule: matricule
-            });
+                                return;
+                            }
 
-            if (!reponse.ok) {
+                            champ("marque").value = "";
+                            champ("modele").value = "";
+                            champ("matricule").value = "";
 
-                message.textContent = reponse.status === 409
-                    ? "Ce matricule existe déjà."
-                    : "Impossible d'ajouter le véhicule.";
-                return;
-            }
+                            message.style.color = "#16A34A";
+                            message.textContent =
+                                "Véhicule ajouté avec succès !";
 
-            document.getElementById("marque").value = "";
-            document.getElementById("modele").value = "";
-            document.getElementById("matricule").value = "";
+                            await chargerVehicules();
 
-            message.style.color = "#16A34A";
-            message.textContent = "Véhicule ajouté avec succès !";
+                        } catch (erreur) {
 
-            chargerVehicules();
-        }
-        function afficherVehicules() {
+                            console.error(erreur);
 
-            const liste = document.getElementById("listeVehicules");
+                            message.textContent =
+                                "Erreur de connexion au serveur.";
+                        }
+                    }
 
-            liste.innerHTML = "";
+                    // =====================================
+                    // 10. AFFICHER LES VÉHICULES
+                    // =====================================
 
-            if (vehicules.length === 0) {
+                    function afficherVehicules() {
 
-                liste.innerHTML = `
-                    <div class="card">
-                        <p style="color:#64748B;">
-                            Aucun véhicule enregistré pour le moment.
-                        </p>
-                    </div>
-                `;
+                        const liste = element("listeVehicules");
+                        liste.innerHTML = "";
 
-                return;
-            }
+                        if (vehicules.length === 0) {
 
-            vehicules.forEach(vehicule => {
+                            liste.innerHTML = `
+                                <div class="card">
+                                    <p style="color:#64748B;">
+                                        Aucun véhicule enregistré pour le moment.
+                                    </p>
+                                </div>
+                            `;
 
-                const carte = document.createElement("div");
+                            return;
+                        }
 
-                carte.className = "card";
+                        vehicules.forEach((/** @type {any} */ vehicule) => {
 
-                let contenu = `
+                            const carte = document.createElement("div");
+                            carte.className = "card";
 
-                    <div style="display:flex; justify-content:space-between;
-                                align-items:center;">
-                        <h3 style="margin-bottom:0;">
-                            ${echapperHTML(vehicule.marque)}
-                            ${echapperHTML(vehicule.modele)}
-                        </h3>
+                            let contenu = `
 
-                        <button
-                            onclick="supprimerVehicule(${vehicule.id})"
-                            style="border:none; background:none; color:#DC2626;
-                                   cursor:pointer; font-size:14px;">
-                            Supprimer le véhicule
-                        </button>
-                    </div>
+                                <div style="display:flex;
+                                            justify-content:space-between;
+                                            align-items:center;">
 
-                    <p style="margin-top:12px;">
-                        <strong>Matricule :</strong>
-                        ${echapperHTML(vehicule.matricule)}
-                    </p>
+                                    <h3 style="margin-bottom:0;">
+                                        ${echapperHTML(vehicule.marque)}
+                                        ${echapperHTML(vehicule.modele)}
+                                    </h3>
 
-                    <h4 style="margin-top:22px; margin-bottom:12px;
-                               color:#102B50;">
-                        Mes documents
-                    </h4>
+                                    <button
+                                        onclick="supprimerVehicule(${vehicule.id})"
+                                        style="border:none;background:none;
+                                               color:#DC2626;cursor:pointer;
+                                               font-size:14px;">
+                                        Supprimer le véhicule
+                                    </button>
 
-                `;
+                                </div>
 
-                if (vehicule.documents.length === 0) {
-
-                    contenu += `
-                        <p style="color:#64748B; margin-bottom:15px;">
-                            Aucun document ajouté.
-                        </p>
-                    `;
-
-                } else {
-
-                    contenu += `<ul style="list-style:none;">`;
-
-                    vehicule.documents.forEach(doc => {
-
-                        contenu += `
-
-                            <li style="padding:14px 0;
-                                       border-top:1px solid #E5E7EB;">
-
-                                <strong>
-                                    ${echapperHTML(LIBELLES[doc.type] || doc.type)}
-                                </strong>
-
-                                <p style="margin-top:6px; font-size:14px;">
-                                    Expiration :
-                                    ${echapperHTML(doc.dateExpiration)}
-                                    (${doc.joursRestants} jours)
+                                <p style="margin-top:12px;">
+                                    <strong>Matricule :</strong>
+                                    ${echapperHTML(vehicule.matricule)}
                                 </p>
 
-                                <p style="margin-top:6px;">
-                                    Statut :
-                                    <span class="${classeStatut(doc.statut)}">
-                                        ${echapperHTML(doc.statut)}
-                                    </span>
-                                </p>
+                                <h4 style="margin-top:22px;margin-bottom:12px;
+                                           color:#102B50;">
+                                    Mes documents
+                                </h4>
+                            `;
+
+                            /** @type {any[]} */
+                            const documents = vehicule.documents || [];
+
+                            if (documents.length === 0) {
+
+                                contenu += `
+                                    <p style="color:#64748B;margin-bottom:15px;">
+                                        Aucun document ajouté.
+                                    </p>
+                                `;
+
+                            } else {
+
+                                contenu += `<ul style="list-style:none;">`;
+
+                                documents.forEach((/** @type {any} */ doc) => {
+
+                                    contenu += `
+
+                                        <li style="padding:14px 0;
+                                                   border-top:1px solid #E5E7EB;">
+
+                                            <strong>
+                                               ${echapperHTML(
+                                                   LIBELLES.get(String(doc.type)) || String(doc.type)
+                                               )}
+                                            </strong>
+
+                                            <p style="margin-top:6px;font-size:14px;">
+                                                Expiration :
+                                                ${echapperHTML(doc.dateExpiration)}
+                                                (${doc.joursRestants} jours)
+                                            </p>
+
+                                            <p style="margin-top:6px;">
+                                                Statut :
+                                                <span class="${classeStatut(doc.statut)}">
+                                                    ${echapperHTML(doc.statut)}
+                                                </span>
+                                            </p>
+
+                                            <button
+                                                onclick="supprimerDocument(${doc.id})"
+                                                style="margin-top:10px;border:none;
+                                                       background:none;color:#DC2626;
+                                                       cursor:pointer;">
+                                                Supprimer
+                                            </button>
+
+                                        </li>
+                                    `;
+                                });
+
+                                contenu += `</ul>`;
+                            }
+
+                            contenu += `
 
                                 <button
-                                    onclick="supprimerDocument(${doc.id})"
-                                    style="margin-top:10px; border:none;
-                                           background:none; color:#DC2626;
-                                           cursor:pointer;">
-                                    Supprimer
+                                    class="add-button"
+                                    onclick="ouvrirModal(${vehicule.id})">
+                                    + Ajouter un document
                                 </button>
 
-                            </li>
+                            `;
 
-                        `;
+                            carte.innerHTML = contenu;
+                            liste.appendChild(carte);
 
-                    });
+                        });
+                    }
 
-                    contenu += `</ul>`;
-                }
+                    // =====================================
+                    // 11. OUVRIR LE MODAL
+                    // =====================================
 
-                contenu += `
+                    function ouvrirModal(/** @type {number} */ id) {
 
-                    <button
-                        class="add-button"
-                        onclick="ouvrirModal(${vehicule.id})">
+                        formulaire("formDocument").reset();
 
-                        + Ajouter un document
+                        champ("documentVehiculeId").value = String(id);
 
-                    </button>
+                        element("messageDocument").textContent = "";
 
-                `;
+                        element("modalDocument").style.display = "flex";
+                    }
 
-                carte.innerHTML = contenu;
+                    // =====================================
+                    // 12. FERMER LE MODAL
+                    // =====================================
 
-                liste.appendChild(carte);
+                    function fermerModal() {
+                        element("modalDocument").style.display = "none";
+                    }
 
-            });
+                    // =====================================
+                    // 13. AJOUTER UN DOCUMENT
+                    // =====================================
 
-        }
+                    formulaire("formDocument").addEventListener(
+                        "submit",
+                        async function(event) {
 
+                            event.preventDefault();
 
-        function ouvrirModal(id) {
+                            const id = Number(
+                                champ("documentVehiculeId").value
+                            );
 
-            document.getElementById("documentVehiculeId").value = id;
+                            const type = selecteur("typeDocument").value;
 
-            document.getElementById("formDocument").reset();
+                            const dateExpiration =
+                                champ("dateExpiration").value;
 
-            document.getElementById("messageDocument").textContent = "";
+                            const message = element("messageDocument");
 
-            document.getElementById("modalDocument").style.display = "flex";
-        }
+                            message.style.color = "#DC2626";
 
+                            if (!id || !type || !dateExpiration) {
 
-        function fermerModal() {
+                                message.textContent =
+                                    "Veuillez choisir un type et une date d'expiration.";
 
-            document.getElementById("modalDocument").style.display = "none";
-        }
+                                return;
+                            }
 
+                            try {
 
-    
-        document.getElementById("formDocument").addEventListener(
-            "submit",
-            async function(event) {
+                                const reponse = await appel(
+                                    "POST",
+                                    "/vehicules/" + id + "/documents",
+                                    {
+                                        type: type,
+                                        dateExpiration: dateExpiration
+                                    }
+                                );
 
-                event.preventDefault();
+                                if (!reponse.ok) {
 
-                const id = Number(
-                    document.getElementById("documentVehiculeId").value
-                );
+                                    message.textContent = reponse.status === 409
+                                        ? "Ce type de document existe déjà pour ce véhicule."
+                                        : "Impossible d'ajouter le document.";
 
-                const type = document.getElementById("typeDocument").value;
+                                    return;
+                                }
 
-                const dateExpiration =
-                    document.getElementById("dateExpiration").value;
+                                fermerModal();
 
-                const message =
-                    document.getElementById("messageDocument");
+                                await chargerVehicules();
 
-                message.style.color = "#DC2626";
+                            } catch (erreur) {
 
-                if (!type || !dateExpiration) {
+                                console.error(erreur);
 
-                    message.textContent =
-                        "Veuillez choisir un type et une date d'expiration.";
+                                message.textContent =
+                                    "Erreur de connexion au serveur.";
+                            }
+                        }
+                    );
 
-                    return;
-                }
+                    // =====================================
+                    // 14. SUPPRIMER UN DOCUMENT
+                    // =====================================
 
-                const reponse = await appel(
-                    "POST",
-                    "/vehicules/" + id + "/documents",
-                    { type: type, dateExpiration: dateExpiration }
-                );
+                    async function supprimerDocument(/** @type {number} */ id) {
 
-                if (!reponse.ok) {
+                        if (!confirm(
+                            "Voulez-vous vraiment supprimer ce document ?"
+                        )) {
+                            return;
+                        }
 
-                    message.textContent = reponse.status === 409
-                        ? "Ce type de document existe déjà pour ce véhicule."
-                        : "Impossible d'ajouter le document.";
+                        try {
 
-                    return;
-                }
+                            const reponse = await appel(
+                                "DELETE",
+                                "/documents/" + id
+                            );
 
-                fermerModal();
+                            if (!reponse.ok) {
+                                alert("Impossible de supprimer le document.");
+                                return;
+                            }
 
-                chargerVehicules();
-            }
-        );
+                            await chargerVehicules();
 
+                        } catch (erreur) {
 
-        async function supprimerDocument(id) {
+                            console.error(erreur);
+                            alert("Erreur de connexion au serveur.");
+                        }
+                    }
 
-            if (!confirm("Voulez-vous vraiment supprimer ce document ?")) return;
+                    // =====================================
+                    // 15. SUPPRIMER UN VÉHICULE
+                    // =====================================
 
-            await appel("DELETE", "/documents/" + id);
+                    async function supprimerVehicule(/** @type {number} */ id) {
 
-            chargerVehicules();
-        }
+                        if (!confirm(
+                            "Supprimer ce véhicule et tous ses documents ?"
+                        )) {
+                            return;
+                        }
 
+                        try {
 
-        async function supprimerVehicule(id) {
+                            const reponse = await appel(
+                                "DELETE",
+                                "/vehicules/" + id
+                            );
 
-            if (!confirm("Supprimer ce véhicule et tous ses documents ?")) return;
+                            if (!reponse.ok) {
+                                alert("Impossible de supprimer le véhicule.");
+                                return;
+                            }
 
-            await appel("DELETE", "/vehicules/" + id);
+                            await chargerVehicules();
 
-            chargerVehicules();
-        }
+                        } catch (erreur) {
 
+                            console.error(erreur);
+                            alert("Erreur de connexion au serveur.");
+                        }
+                    }
 
-        chargerVehicules();
+                    // =====================================
+                    // 16. ÉVÉNEMENTS DES BOUTONS
+                    // =====================================
 
+                    element("btnDeconnexion").addEventListener(
+                        "click",
+                        deconnexion
+                    );
+
+                    element("btnAjouterVehicule").addEventListener(
+                        "click",
+                        ajouterVehicule
+                    );
+
+                    element("btnFermerModal").addEventListener(
+                        "click",
+                        fermerModal
+                    );
+
+                    // =====================================
+                    // 17. FONCTIONS GLOBALES (utilisées par onclick="...")
+                    // =====================================
+
+                    /** @type {any} */ (window).ouvrirModal = ouvrirModal;
+                    /** @type {any} */ (window).supprimerDocument = supprimerDocument;
+                    /** @type {any} */ (window).supprimerVehicule = supprimerVehicule;
+
+                    // =====================================
+                    // 18. DÉMARRAGE
+                    // =====================================
+
+                    chargerVehicules();
+
+})();
     </script>
+
 
 </body>
 </html>

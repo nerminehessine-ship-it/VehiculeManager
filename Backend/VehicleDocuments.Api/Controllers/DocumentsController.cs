@@ -78,6 +78,7 @@ public class DocumentsController : ControllerBase
         return CreatedAtAction(nameof(GetOne), new { id = d.Id }, ToResponse(d));
     }
 
+
     [HttpPut("documents/{id:int}")]
     public async Task<IActionResult> Update(int id, DocumentRequest request)
     {
@@ -85,30 +86,51 @@ public class DocumentsController : ControllerBase
             return BadRequest("Type de document invalide.");
 
         var uid = UserId;
-        var d = await _db.Documents
-            .FirstOrDefaultAsync(x => x.Id == id && x.Vehicule!.UtilisateurId == uid);
-        if (d is null) return NotFound();
 
-        if (await _db.Documents.AnyAsync(x => x.VehiculeId == d.VehiculeId && x.Type == request.Type && x.Id != id))
+        var d = await _db.Documents
+            .FirstOrDefaultAsync(x =>
+                x.Id == id && x.Vehicule!.UtilisateurId == uid);
+
+        if (d is null)
+            return NotFound();
+
+        if (await _db.Documents.AnyAsync(x =>
+            x.VehiculeId == d.VehiculeId &&
+            x.Type == request.Type &&
+            x.Id != id))
+        {
             return Conflict("Ce véhicule a déjà un document de ce type.");
+        }
 
         d.Type = request.Type;
         d.DateExpiration = request.DateExpiration;
-    d.DernierRappel = null;        await _db.SaveChangesAsync();
+
+        // Réinitialiser le rappel après modification
+        d.DernierRappel = null;
+
+        await _db.SaveChangesAsync();
 
         return Ok(ToResponse(d));
     }
+
 
     [HttpDelete("documents/{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
         var uid = UserId;
+
         var d = await _db.Documents
-            .FirstOrDefaultAsync(x => x.Id == id && x.Vehicule!.UtilisateurId == uid);
-        if (d is null) return NotFound();
+            .FirstOrDefaultAsync(x =>
+                x.Id == id && x.Vehicule!.UtilisateurId == uid);
+
+        if (d is null)
+            return NotFound();
 
         _db.Documents.Remove(d);
+
         await _db.SaveChangesAsync();
+
         return NoContent();
     }
+
 }

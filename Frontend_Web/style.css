@@ -1,11 +1,3 @@
-/* =====================================================
-   RappelAuto - style.css (commun aux deux pages)
-   1. Réinitialisation
-   2. Page de connexion (index.html)
-   3. Page des véhicules (vehicules.html)
-   ===================================================== */
-
-/* ============ 1. RÉINITIALISATION ============ */
 * {
     margin: 0;
     padding: 0;
@@ -18,13 +10,11 @@ body {
     min-height: 100vh;
 }
 
-/* ============ 2. PAGE DE CONNEXION ============ */
 .container {
     display: flex;
     min-height: 100vh;
 }
 
-/* Partie gauche */
 .left-section {
     width: 50%;
     padding: 55px;
@@ -141,7 +131,6 @@ body {
     font-size: 13px;
 }
 
-/* Responsive connexion */
 @media (max-width: 850px) {
     .container {
         flex-direction: column;
@@ -176,16 +165,13 @@ body {
     }
 }
 
-/* ============ 3. PAGE DES VÉHICULES ============ */
-/* Dans vehicules.html :
-   <body class="page-vehicules">, logo class="logo-petit", <main class="contenu"> */
+
 
 body.page-vehicules {
     background: #F7F9FC;
     color: #0B1F3A;
 }
 
-/* En-tête */
 header {
     background: white;
     padding: 15px 6%;
@@ -230,7 +216,6 @@ header {
     color: white;
 }
 
-/* Contenu principal */
 .contenu {
     max-width: 1150px;
     margin: 45px auto;
@@ -252,7 +237,6 @@ header {
     font-size: 16px;
 }
 
-/* Carte d'ajout d'un véhicule */
 .card {
     background: white;
     padding: 30px;
@@ -320,7 +304,6 @@ header {
     margin-top: 15px;
 }
 
-/* Liste des véhicules */
 .vehicles-title {
     font-size: 23px;
     margin-bottom: 20px;
@@ -342,7 +325,6 @@ header {
     box-shadow: 0 4px 15px rgba(11, 31, 58, 0.04);
 }
 
-/* Documents à l'intérieur d'un véhicule */
 #listeVehicules li ul {
     list-style: none;
     margin-top: 15px;
@@ -353,12 +335,10 @@ header {
     border-top: 1px solid #E5E7EB;
 }
 
-/* Statuts des documents */
 .valide  { color: #16A34A; font-weight: 600; }
 .bientot { color: #D97706; font-weight: 600; }
 .expire  { color: #DC2626; font-weight: 600; }
 
-/* Responsive véhicules */
 @media (max-width: 750px) {
     header {
         padding: 15px 20px;
@@ -382,5 +362,353 @@ header {
 
     .welcome h2 {
         font-size: 26px;
+    }
+}
+
+body:has(.stats) {
+    background: #F7F9FC;
+    color: #0B1F3A;
+}
+
+header nav {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+header nav a {
+    text-decoration: none;
+    color: #64748B;
+    font-size: 15px;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+header nav a:hover,
+header nav a.actif {
+    color: #2455A4;
+}
+
+.contenu {
+    max-width: 1200px;
+    margin: 40px auto;
+    padding: 0 25px;
+}
+
+.welcome {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.welcome h2 {
+    font-size: 30px;
+    color: #102B50;
+    margin-bottom: 8px;
+}
+
+.welcome p {
+    color: #64748B;
+    font-size: 16px;
+}
+
+.bouton {
+    display: inline-block;
+    background: #102B50;
+    color: white;
+    text-decoration: none;
+    padding: 13px 22px;
+    border-radius: 25px;
+    font-weight: 600;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+.bouton:hover {
+    background: #2455A4;
+    transform: translateY(-2px);
+}
+
+.alerte {
+    padding: 16px 20px;
+    margin-bottom: 25px;
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.alerte.danger {
+    background: #FEE2E2;
+    color: #991B1B;
+    border-color: #FECACA;
+}
+
+.alerte.cache {
+    display: none;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    border: 1px solid #E5E7EB;
+    box-shadow: 0 4px 15px rgba(11, 31, 58, 0.04);
+    border-left: 5px solid #2455A4;
+    transition: 0.3s;
+}
+
+.stat:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 22px rgba(11, 31, 58, 0.08);
+}
+
+.stat-label {
+    display: block;
+    color: #64748B;
+    font-size: 14px;
+    margin-bottom: 15px;
+}
+
+.stat-value {
+    display: block;
+    color: #102B50;
+    font-size: 32px;
+    font-weight: 750;
+}
+
+.stat.ok {
+    border-left-color: #16A34A;
+}
+
+.stat.warn {
+    border-left-color: #F59E0B;
+}
+
+.stat.bad {
+    border-left-color: #DC2626;
+}
+
+.grille {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 25px;
+    align-items: stretch;
+}
+
+.panneau {
+    background: white;
+    padding: 28px;
+    border-radius: 18px;
+    border: 1px solid #E5E7EB;
+    box-shadow: 0 5px 20px rgba(11, 31, 58, 0.05);
+}
+
+.panneau h3 {
+    color: #102B50;
+    font-size: 20px;
+    margin-bottom: 25px;
+}
+
+.ligne {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 17px 0;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.ligne:last-child {
+    border-bottom: none;
+}
+
+.ligne-titre {
+    color: #102B50;
+    font-weight: 650;
+    margin-bottom: 7px;
+}
+
+.ligne-sous {
+    color: #64748B;
+    font-size: 13px;
+}
+
+.pastille {
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.pastille.valide {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.pastille.bientot {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.pastille.expire {
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+.repartition {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 35px;
+    flex-wrap: wrap;
+    padding: 15px 0;
+}
+
+.donut {
+    width: 190px;
+    height: 190px;
+    border-radius: 50%;
+    background: #E5E7EB;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.donut-centre {
+    width: 125px;
+    height: 125px;
+    background: white;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.donut-centre strong {
+    font-size: 30px;
+    color: #102B50;
+}
+
+.donut-centre span {
+    font-size: 12px;
+    color: #64748B;
+}
+
+.legende {
+    list-style: none;
+    min-width: 145px;
+}
+
+.legende li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 17px 0;
+    color: #475569;
+    font-size: 14px;
+}
+
+.legende b {
+    margin-left: auto;
+    color: #102B50;
+}
+
+.point {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.point.vert { background: #16A34A; }
+.point.orange { background: #F59E0B; }
+.point.rouge { background: #DC2626; }
+
+.rappel-info {
+    margin-top: 25px;
+    padding: 15px;
+    background: #EFF6FF;
+    color: #2455A4;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Message vide */
+.vide {
+    color: #64748B;
+    padding: 20px 0;
+    line-height: 1.6;
+}
+
+.vide a {
+    color: #2455A4;
+    font-weight: 600;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .grille {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 650px) {
+    header {
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    header nav {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        gap: 20px;
+    }
+
+    .welcome {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .welcome h2 {
+        font-size: 25px;
+    }
+
+    .stats {
+        grid-template-columns: 1fr;
+    }
+
+    .ligne {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .repartition {
+        flex-direction: column;
+    }
+
+    .panneau {
+        padding: 20px;
     }
 }

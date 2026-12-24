@@ -1,14 +1,16 @@
+
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RappelAuto - Tableau de bord</title>
     <link rel="stylesheet" href="dashboard.css">
 </head>
+
 <body>
 
-    <!-- EN-TÊTE -->
     <header>
         <div class="brand">
             <img src="Log.jpg" alt="Logo RappelAuto" class="logo-petit">
@@ -20,227 +22,722 @@
             <a href="vehicules.html">Mes véhicules</a>
         </nav>
 
-        <button class="logout" onclick="deconnexion()">Se déconnecter</button>
+        <button class="logout" id="boutonDeconnexion">
+            Se déconnecter
+        </button>
     </header>
 
     <main class="contenu">
 
-        <!-- BIENVENUE -->
         <section class="welcome">
             <div>
                 <h2 id="bonjour">Bonjour</h2>
                 <p>Voici l'état de vos documents automobiles.</p>
             </div>
-            <a href="vehicules.html" class="bouton">+ Gérer mes véhicules</a>
+
+           
         </section>
 
-        <!-- ALERTE -->
         <div id="alerte" class="alerte cache"></div>
 
-        <!-- COMPTEURS -->
         <section class="stats">
+
             <div class="stat">
                 <span class="stat-label">Véhicules</span>
                 <span class="stat-value" id="statVehicules">0</span>
             </div>
+
             <div class="stat ok">
                 <span class="stat-label">Documents valides</span>
                 <span class="stat-value" id="statValides">0</span>
             </div>
+
             <div class="stat warn">
                 <span class="stat-label">Bientôt expirés</span>
                 <span class="stat-value" id="statBientot">0</span>
             </div>
+
             <div class="stat bad">
                 <span class="stat-label">Expirés</span>
                 <span class="stat-value" id="statExpires">0</span>
             </div>
+
         </section>
 
         <div class="grille">
 
-            <!-- PROCHAINES ÉCHÉANCES -->
             <section class="panneau">
-                <h3>Prochaines échéances</h3>
-                <div id="echeances"></div>
-            </section>
 
-            <!-- RÉPARTITION -->
-            <section class="panneau">
                 <h3>Répartition des documents</h3>
+
                 <div class="repartition">
+
                     <div class="donut" id="donut">
+
                         <div class="donut-centre">
                             <strong id="donutTotal">0</strong>
                             <span>documents</span>
                         </div>
+
                     </div>
+
                     <ul class="legende">
-                        <li><span class="point vert"></span> Valides <b id="legValides">0</b></li>
-                        <li><span class="point orange"></span> Bientôt expirés <b id="legBientot">0</b></li>
-                        <li><span class="point rouge"></span> Expirés <b id="legExpires">0</b></li>
+
+                        <li>
+                            <span class="point vert"></span>
+                            Valides
+                            <b id="legValides">0</b>
+                        </li>
+
+                        <li>
+                            <span class="point orange"></span>
+                            Bientôt expirés
+                            <b id="legBientot">0</b>
+                        </li>
+
+                        <li>
+                            <span class="point rouge"></span>
+                            Expirés
+                            <b id="legExpires">0</b>
+                        </li>
+
                     </ul>
+
                 </div>
+
                 <p class="rappel-info">
-                    📧 Des rappels sont envoyés par email 30, 7 et 1 jours avant chaque expiration.
+                    📧 Des rappels sont envoyés par email
+                    30, 7 et 1 jours avant chaque expiration.
                 </p>
+
             </section>
+
+            
 
         </div>
 
     </main>
 
     <script>
-        // En local (Live Server ou fichier) : API sur le port 5135.
-        // Hébergé avec le site : chemin relatif.
-        const API = (location.protocol.startsWith("http") && location.port !== "5500")
-            ? "/api"
-            : "http://localhost:5135/api";
+                // @ts-nocheck
 
-        const token = localStorage.getItem("token");
+                    (function () {
+                                // ==========================================
+                                // 1. CONFIGURATION
+                                // ==========================================
 
-        if (!token) {
-            window.location.href = "index.html";
-        }
+                                const API = "http://localhost:5135/api";
+                                const token = localStorage.getItem("token");
 
-        document.getElementById("bonjour").textContent =
-            "Bonjour " + (localStorage.getItem("nom") || "");
+                                const nomUtilisateur = localStorage.getItem("nom");
 
-        const LIBELLES = {
-            Assurance: "Assurance",
-            VisiteTechnique: "Visite technique",
-            Vignette: "Vignette",
-            CarteGrise: "Carte grise",
-            Permis: "Permis de conduire"
-        };
+                                const LIBELLES = {
+                                    Assurance: "Assurance",
+                                    VisiteTechnique: "Visite technique",
+                                    Vignette: "Vignette",
+                                    CarteGrise: "Carte grise",
+                                    Permis: "Permis de conduire"
+                                };
 
-        function deconnexion() {
-            localStorage.removeItem("token");
-            localStorage.removeItem("nom");
-            window.location.href = "index.html";
-        }
 
-        function echapperHTML(texte) {
-            return String(texte ?? "").replace(/[&<>"']/g, c => ({
-                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
-            }[c]));
-        }
+                                // ==========================================
+                                // 2. DECONNEXION
+                                // ==========================================
 
-        async function appel(chemin) {
-            const reponse = await fetch(API + chemin, {
-                headers: { "Authorization": "Bearer " + token }
-            });
-            if (reponse.status === 401) { deconnexion(); }
-            if (!reponse.ok) { throw new Error("Erreur " + reponse.status); }
-            return reponse.json();
-        }
+                                function deconnexion() {
 
-        function classeStatut(statut) {
-            if (statut === "Valide") return "valide";
-            if (statut === "Bientôt expiré") return "bientot";
-            return "expire";
-        }
+                                    localStorage.removeItem("token");
+                                    localStorage.removeItem("nom");
 
-        function texteJours(j) {
-            if (j < 0)  return "Expiré depuis " + Math.abs(j) + " j";
-            if (j === 0) return "Expire aujourd'hui";
-            if (j === 1) return "Expire demain";
-            return "Dans " + j + " jours";
-        }
+                                    window.location.href = "index.html";
 
-        function formaterDate(iso) {
-            const [a, m, j] = iso.split("-");
-            return j + "/" + m + "/" + a;
-        }
+                                }
 
-        async function chargerTableauDeBord() {
-            try {
-                const [vehicules, documents] = await Promise.all([
-                    appel("/vehicules"),
-                    appel("/documents")
-                ]);
+                                document.getElementById("boutonDeconnexion")
+                                    .addEventListener("click", deconnexion);
 
-                afficherCompteurs(vehicules, documents);
-                afficherEcheances(vehicules, documents);
 
-            } catch (erreur) {
-                document.getElementById("echeances").innerHTML =
-                    '<p class="vide">Impossible de charger les données. Vérifiez que le serveur est lancé.</p>';
-            }
-        }
+                                // ==========================================
+                                // 3. VERIFICATION DE CONNEXION
+                                // ==========================================
 
-        function afficherCompteurs(vehicules, documents) {
-            const valides = documents.filter(d => d.statut === "Valide").length;
-            const bientot = documents.filter(d => d.statut === "Bientôt expiré").length;
-            const expires = documents.filter(d => d.statut === "Expiré").length;
-            const total = documents.length;
+                                if (!token) {
 
-            document.getElementById("statVehicules").textContent = vehicules.length;
-            document.getElementById("statValides").textContent = valides;
-            document.getElementById("statBientot").textContent = bientot;
-            document.getElementById("statExpires").textContent = expires;
+                                    window.location.replace("index.html");
 
-            document.getElementById("legValides").textContent = valides;
-            document.getElementById("legBientot").textContent = bientot;
-            document.getElementById("legExpires").textContent = expires;
-            document.getElementById("donutTotal").textContent = total;
+                                } else {
 
-            // Graphique en anneau (conic-gradient)
-            const donut = document.getElementById("donut");
-            if (total === 0) {
-                donut.style.background = "#E5E7EB";
-            } else {
-                const p1 = (valides / total) * 100;
-                const p2 = p1 + (bientot / total) * 100;
-                donut.style.background =
-                    "conic-gradient(#16A34A 0 " + p1 + "%, #F59E0B " + p1 + "% " + p2 + "%, #DC2626 " + p2 + "% 100%)";
-            }
+                                    const bonjour = document.getElementById("bonjour");
 
-            // Bandeau d'alerte
-            const alerte = document.getElementById("alerte");
-            if (expires > 0) {
-                alerte.textContent = "⚠ " + expires + " document(s) expiré(s) : pensez à le(s) renouveler rapidement.";
-                alerte.className = "alerte danger";
-            } else if (bientot > 0) {
-                alerte.textContent = "⏰ " + bientot + " document(s) expirent dans moins de 30 jours.";
-                alerte.className = "alerte";
-            } else {
-                alerte.className = "alerte cache";
-            }
-        }
+                                    if (bonjour) {
+                                        bonjour.textContent =
+                                            "Bonjour " + (nomUtilisateur || "Utilisateur");
+                                    }
 
-        function afficherEcheances(vehicules, documents) {
-            const conteneur = document.getElementById("echeances");
+                                    chargerTableauDeBord();
 
-            if (documents.length === 0) {
-                conteneur.innerHTML =
-                    '<p class="vide">Aucun document enregistré. <a href="vehicules.html">Ajoutez votre premier document</a>.</p>';
-                return;
-            }
+                                }
 
-            const nomsVehicules = {};
-            vehicules.forEach(v => nomsVehicules[v.id] = v.marque + " " + v.modele);
 
-            // Les plus urgents en premier, on garde les 6 premiers
-            const urgents = [...documents]
-                .sort((a, b) => a.joursRestants - b.joursRestants)
-                .slice(0, 6);
+                                // ==========================================
+                                // 4. PROTECTION HTML
+                                // ==========================================
 
-            conteneur.innerHTML = urgents.map(d => `
-                <div class="ligne">
-                    <div>
-                        <div class="ligne-titre">${echapperHTML(LIBELLES[d.type] || d.type)}</div>
-                        <div class="ligne-sous">
-                            ${echapperHTML(nomsVehicules[d.vehiculeId] || "Véhicule")}
-                            · ${formaterDate(d.dateExpiration)}
-                        </div>
-                    </div>
-                    <span class="pastille ${classeStatut(d.statut)}">${texteJours(d.joursRestants)}</span>
-                </div>
-            `).join("");
-        }
+                                function echapperHTML(texte) {
 
-        chargerTableauDeBord();
+                                    return String(texte ?? "").replace(/[&<>"']/g, function (c) {
+
+                                        const correspondances = {
+                                            "&": "&amp;",
+                                            "<": "&lt;",
+                                            ">": "&gt;",
+                                            '"': "&quot;",
+                                            "'": "&#039;"
+                                        };
+
+                                        return correspondances[c];
+
+                                    });
+
+                                }
+
+
+                                // ==========================================
+                                // 5. APPEL API
+                        // ==========================================
+                        /**
+                        * @param {string} methode
+                        * @param {string} chemin
+                        * @param {any} corps
+                        * @returns {Promise<Response>}
+                        */
+
+                        async function appel(methode, chemin, corps) {
+
+                            const options = {
+                                method: methode,
+                                headers: {
+                                    "Content-Type": "application/json",
+                                    "Authorization": "Bearer " + token
+                                },
+                                body: corps ? JSON.stringify(corps) : undefined
+                            };
+
+                            const reponse = await fetch(API + chemin, options);
+
+                            if (reponse.status === 401) {
+                                deconnexion();
+                            }
+
+                            return reponse;
+                        }
+
+
+                                // ==========================================
+                                // 6. RECUPERATION DES PROPRIETES
+                                // ==========================================
+
+                                function valeur(objet, camel, pascal) {
+
+                                    if (!objet) {
+                                        return undefined;
+                                    }
+
+                                    return objet[camel] ?? objet[pascal];
+
+                                }
+
+
+                                // ==========================================
+                                // 7. CALCUL DES JOURS RESTANTS
+                                // ==========================================
+
+                                function calculerJoursRestants(doc) {
+
+                                    const jours = valeur(
+                                        doc,
+                                        "joursRestants",
+                                        "JoursRestants"
+                                    );
+
+                                    if (jours !== undefined && jours !== null) {
+
+                                        const nombre = Number(jours);
+
+                                        if (Number.isFinite(nombre)) {
+                                            return nombre;
+                                        }
+
+                                    }
+
+                                    const expiration = valeur(
+                                        doc,
+                                        "dateExpiration",
+                                        "DateExpiration"
+                                    );
+
+                                    if (!expiration) {
+                                        return null;
+                                    }
+
+                                    const parties = String(expiration)
+                                        .substring(0, 10)
+                                        .split("-")
+                                        .map(Number);
+
+                                    const annee = parties[0];
+                                    const mois = parties[1];
+                                    const jour = parties[2];
+
+                                    if (!annee || !mois || !jour) {
+                                        return null;
+                                    }
+
+                                    const dateExpiration = Date.UTC(
+                                        annee,
+                                        mois - 1,
+                                        jour
+                                    );
+
+                                    const maintenant = new Date();
+
+                                    const aujourdHui = Date.UTC(
+                                        maintenant.getFullYear(),
+                                        maintenant.getMonth(),
+                                        maintenant.getDate()
+                                    );
+
+                                    return Math.round(
+                                        (dateExpiration - aujourdHui) / 86400000
+                                    );
+
+                                }
+
+
+                                // ==========================================
+                                // 8. DETERMINER LE STATUT
+                                // ==========================================
+
+                                function obtenirStatut(doc) {
+
+                                    const jours = calculerJoursRestants(doc);
+
+                                    if (jours === null) {
+                                        return "Inconnu";
+                                    }
+
+                                    if (jours < 0) {
+                                        return "Expiré";
+                                    }
+
+                                    if (jours <= 30) {
+                                        return "Bientôt expiré";
+                                    }
+
+                                    return "Valide";
+
+                                }
+
+
+                                function classeStatut(statut) {
+
+                                    if (statut === "Valide") {
+                                        return "valide";
+                                    }
+
+                                    if (statut === "Bientôt expiré") {
+                                        return "bientot";
+                                    }
+
+                                    return "expire";
+
+                                }
+
+
+                                // ==========================================
+                                // 9. TEXTE DES JOURS
+                                // ==========================================
+
+                                function texteJours(jours) {
+
+                                    if (jours === null) {
+                                        return "Date inconnue";
+                                    }
+
+                                    if (jours < 0) {
+                                        return "Expiré depuis " + Math.abs(jours) + " j";
+                                    }
+
+                                    if (jours === 0) {
+                                        return "Expire aujourd'hui";
+                                    }
+
+                                    if (jours === 1) {
+                                        return "Expire demain";
+                                    }
+
+                                    return "Dans " + jours + " jours";
+
+                                }
+
+
+                                // ==========================================
+                                // 10. FORMATER LES DATES
+                                // ==========================================
+
+                                function formaterDate(dateISO) {
+
+                                    if (!dateISO) {
+                                        return "Date inconnue";
+                                    }
+
+                                    const date = String(dateISO).substring(0, 10);
+
+                                    const parties = date.split("-");
+
+                                    if (parties.length !== 3) {
+                                        return date;
+                                    }
+
+                                    const annee = parties[0];
+                                    const mois = parties[1];
+                                    const jour = parties[2];
+
+                                    return jour + "/" + mois + "/" + annee;
+
+                                }
+
+
+                                // ==========================================
+                                // 11. CHARGER LE TABLEAU DE BORD
+                                // ==========================================
+
+                        async function chargerTableauDeBord() {
+
+                            const conteneur = document.getElementById("echeances");
+
+                            try {
+
+                                const [repV, repD] = await Promise.all([
+                                    appel("GET", "/vehicules"),
+                                    appel("GET", "/documents")
+                                ]);
+
+                                if (!repV.ok || !repD.ok) {
+                                    throw new Error("Erreur de chargement");
+                                }
+
+                                const vehicules = await repV.json();
+                                const documents = await repD.json();
+
+                                if (!Array.isArray(vehicules) || !Array.isArray(documents)) {
+                                    throw new Error("La réponse n'est pas une liste.");
+                                }
+
+                                afficherCompteurs(vehicules, documents);
+                                afficherEcheances(vehicules, documents);
+
+                            } catch (erreur) {
+
+                                console.error("Erreur de chargement :", erreur);
+
+                                if (conteneur) {
+                                    conteneur.innerHTML = `
+                <p class="vide">
+                    Impossible de charger les données.
+                    Vérifiez que le serveur API est lancé
+                    et que la connexion est correcte.
+                </p>
+            `;
+                                }
+                            }
+                        }
+
+                                // ==========================================
+                                // 12. AFFICHER LES COMPTEURS
+                                // ==========================================
+
+                                function afficherCompteurs(vehicules, documents) {
+
+                                    const valides = documents.filter(
+                                        d => obtenirStatut(d) === "Valide"
+                                    ).length;
+
+                                    const bientot = documents.filter(
+                                        d => obtenirStatut(d) === "Bientôt expiré"
+                                    ).length;
+
+                                    const expires = documents.filter(
+                                        d => obtenirStatut(d) === "Expiré"
+                                    ).length;
+
+                                    const total = documents.length;
+
+
+                                    const statVehicules =
+                                        document.getElementById("statVehicules");
+
+                                    const statValides =
+                                        document.getElementById("statValides");
+
+                                    const statBientot =
+                                        document.getElementById("statBientot");
+
+                                    const statExpires =
+                                        document.getElementById("statExpires");
+
+                                    const legValides =
+                                        document.getElementById("legValides");
+
+                                    const legBientot =
+                                        document.getElementById("legBientot");
+
+                                    const legExpires =
+                                        document.getElementById("legExpires");
+
+                                    const donutTotal =
+                                        document.getElementById("donutTotal");
+
+
+                                    if (
+                                        !statVehicules || !statValides ||
+                                        !statBientot || !statExpires ||
+                                        !legValides || !legBientot ||
+                                        !legExpires || !donutTotal
+                                    ) {
+
+                                        console.error(
+                                            "Un élément HTML des statistiques est introuvable."
+                                        );
+
+                                        return;
+
+                                    }
+
+
+                                    statVehicules.textContent = String(vehicules.length);
+
+                                    statValides.textContent = String(valides);
+
+                                    statBientot.textContent = String(bientot);
+
+                                    statExpires.textContent = String(expires);
+
+                                    legValides.textContent = String(valides);
+
+                                    legBientot.textContent = String(bientot);
+
+                                    legExpires.textContent = String(expires);
+
+                                    donutTotal.textContent = String(total);
+
+
+                                    // GRAPHIQUE CIRCULAIRE
+
+                                    const donut = document.getElementById("donut");
+
+                                    if (donut) {
+
+                                        if (total === 0) {
+
+                                            donut.style.background = "#E5E7EB";
+
+                                        } else {
+
+                                            const p1 = (valides / total) * 100;
+
+                                            const p2 = p1 + (bientot / total) * 100;
+
+                                            donut.style.background =
+                                                "conic-gradient(" +
+                                                "#16A34A 0 " + p1 + "%, " +
+                                                "#F59E0B " + p1 + "% " + p2 + "%, " +
+                                                "#DC2626 " + p2 + "% 100%)";
+
+                                        }
+
+                                    }
+
+
+                                    // ALERTES
+
+                                    const alerte = document.getElementById("alerte");
+
+                                    if (!alerte) {
+                                        return;
+                                    }
+
+                                    if (expires > 0) {
+
+                                        alerte.textContent =
+                                            "⚠ " + expires +
+                                            " document(s) expiré(s) : pensez à les renouveler rapidement.";
+
+                                        alerte.className = "alerte danger";
+
+                                    }
+
+                                    else if (bientot > 0) {
+
+                                        alerte.textContent =
+                                            "⏰ " + bientot +
+                                            " document(s) expirent dans moins de 30 jours.";
+
+                                        alerte.className = "alerte";
+
+                                    }
+
+                                    else {
+
+                                        alerte.className = "alerte cache";
+
+                                    }
+
+                                }
+
+
+                                // ==========================================
+                                // 13. AFFICHER LES ECHEANCES
+                                // ==========================================
+
+                                function afficherEcheances(vehicules, documents) {
+
+                                    const conteneur = document.getElementById("echeances");
+
+                                    if (!conteneur) {
+                                        return;
+                                    }
+
+
+                                    // AUCUN DOCUMENT
+
+                                    if (documents.length === 0) {
+
+                                        conteneur.innerHTML = `
+                                            <p class="vide">
+                                                Aucun document enregistré.
+                                                <a href="vehicules.html">
+                                                    Ajoutez votre premier document
+                                                </a>.
+                                            </p>
+                                        `;
+
+                                        return;
+
+                                    }
+
+
+                                    // ASSOCIER LES VEHICULES
+
+                                    const nomsVehicules = Object.create(null);
+
+                                    vehicules.forEach(v => {
+
+                                        const id = valeur(v, "id", "Id");
+
+                                        const marque = valeur(v, "marque", "Marque") || "";
+
+                                        const modele = valeur(v, "modele", "Modele") || "";
+
+                                        if (id !== undefined && id !== null) {
+
+                                            nomsVehicules[id] =
+                                                String(marque) + " " + String(modele);
+
+                                        }
+
+                                    });
+
+
+                                    // TRIER LES DOCUMENTS
+
+                                    const urgents = [...documents]
+
+                                        .filter(d => calculerJoursRestants(d) !== null)
+
+                                        .sort((a, b) => {
+
+                                            return calculerJoursRestants(a) -
+                                                calculerJoursRestants(b);
+
+                                        })
+
+                                        .slice(0, 6);
+
+
+                                    // AUCUNE DATE DISPONIBLE
+
+                                    if (urgents.length === 0) {
+
+                                        conteneur.innerHTML = `
+                                            <p class="vide">
+                                                Aucune date d'expiration disponible.
+                                            </p>
+                                        `;
+
+                                        return;
+
+                                    }
+
+
+                                    // GENERER LES LIGNES
+
+                                    conteneur.innerHTML = urgents.map(d => {
+
+                                        const type = valeur(d, "type", "Type");
+
+                                        const idVehicule = valeur(
+                                            d,
+                                            "vehiculeId",
+                                            "VehiculeId"
+                                        );
+
+                                        const dateExpiration = valeur(
+                                            d,
+                                            "dateExpiration",
+                                            "DateExpiration"
+                                        );
+
+                                        const statut = obtenirStatut(d);
+
+                                        const jours = calculerJoursRestants(d);
+
+                                        const nomVehicule =
+                                            (idVehicule !== undefined && idVehicule !== null)
+                                                ? (nomsVehicules[idVehicule] || "Véhicule")
+                                                : "Véhicule";
+
+                                        const libelle =
+                                            LIBELLES[type] || type || "Document";
+
+
+                                        return `
+                                            <div class="ligne">
+
+                                                <div>
+
+                                                    <div class="ligne-titre">
+                                                        ${echapperHTML(libelle)}
+                                                    </div>
+
+                                                    <div class="ligne-sous">
+                                                        ${echapperHTML(nomVehicule)}
+                                                        · ${echapperHTML(formaterDate(dateExpiration))}
+                                                    </div>
+
+                                                </div>
+
+                                                <span class="pastille ${classeStatut(statut)}">
+                                                    ${echapperHTML(texteJours(jours))}
+                                                </span>
+
+                                            </div>
+                                        `;
+
+                                    }).join("");
+
+                                }
+})();
     </script>
 
 </body>
